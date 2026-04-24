@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HelpDesk — Sistema de Soporte IT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700;1,800&family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --paper:   #f2ede6;
+      --paper2:  #ebe5db;
+      --paper3:  #e0d9cd;
+      --ink:     #1a1410;
+      --ink2:    #4a4035;
+      --ink3:    #8a7e70;
+      --ink4:    #b8ad9e;
+      --red:     #c0392b;
+      --amber:   #d4870a;
+      --green:   #2d7a4f;
+      --blue:    #1a5276;
+      --purple:  #7d3c98;
+      --slate:   #5d6d7e;
+      --border:  #c8bfb0;
+      --border2: #d8d0c4;
+      --r:    3px;
+      --r-lg: 6px;
+      --tr:   0.15s ease;
+    }
+
+    html, body { height: 100%; }
+    body {
+      font-family: 'Barlow', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    /* Grain texture */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Layout */
+    .app { display: flex; height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 256px;
+      min-width: 256px;
+      background: var(--ink);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      position: relative;
+    }
+    .sidebar::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: var(--red);
+    }
+
+    .brand { padding: 30px 24px 22px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    .brand-eyebrow { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; letter-spacing: 3px; color: var(--red); text-transform: uppercase; margin-bottom: 6px; }
+    .brand-name { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 900; color: #fff; line-height: 1; }
+    .brand-name span { color: var(--red); font-style: italic; }
+    .brand-sub { font-size: 11px; color: rgba(255,255,255,0.28); margin-top: 6px; font-weight: 300; }
+
+    .nav-section { padding: 22px 16px 8px; }
+    .nav-section-label { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; letter-spacing: 2.5px; color: rgba(255,255,255,0.22); padding: 0 8px; margin-bottom: 8px; text-transform: uppercase; }
+
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r); cursor: pointer; font-size: 13.5px; font-weight: 500; color: rgba(255,255,255,0.42); border: 1px solid transparent; transition: all var(--tr); margin-bottom: 2px; }
+    .nav-item:hover { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.8); }
+    .nav-item.active { background: rgba(192,57,43,0.15); border-color: rgba(192,57,43,0.3); color: #fff; }
+    .nav-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .nav-item-name { flex: 1; }
+    .nav-count { font-family: 'Barlow Condensed', sans-serif; font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.22); min-width: 18px; text-align: right; }
+    .nav-item.active .nav-count { color: rgba(255,255,255,0.55); }
+
+    .sidebar-footer { margin-top: auto; padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 11px; color: rgba(255,255,255,0.16); font-weight: 300; line-height: 1.7; }
+
+    /* Main */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Topbar */
+    .topbar {
+      background: var(--paper);
+      border-bottom: 2px solid var(--ink);
+      padding: 0 32px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .topbar::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: repeating-linear-gradient(90deg, var(--red) 0, var(--red) 40px, transparent 40px, transparent 44px);
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 16px; }
+    .topbar-headline { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -0.3px; text-transform: uppercase; }
+    .topbar-date { font-size: 11px; color: var(--ink3); font-weight: 400; border-left: 1px solid var(--border); padding-left: 16px; }
+    .topbar-right { display: flex; gap: 10px; align-items: center; }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 18px; border-radius: var(--r); font-size: 12.5px; font-weight: 600; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer; border: none; transition: all var(--tr); white-space: nowrap; }
+    .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .btn-primary { background: var(--ink); color: var(--paper); }
+    .btn-primary:hover { background: var(--red); }
+    .btn-outline { background: transparent; color: var(--ink2); border: 1.5px solid var(--border); }
+    .btn-outline:hover { border-color: var(--ink); color: var(--ink); background: var(--paper2); }
+    .btn-sm { padding: 6px 12px; font-size: 11.5px; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-red:hover { background: #a93226; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-green:hover { background: #216a43; }
+
+    /* Stats ticker */
+    .stats-ticker { background: var(--ink); padding: 0 32px; height: 44px; display: flex; align-items: center; gap: 0; flex-shrink: 0; }
+    .ticker-item { display: flex; align-items: center; gap: 10px; padding: 0 24px 0 0; margin-right: 24px; border-right: 1px solid rgba(255,255,255,0.08); }
+    .ticker-item:last-child { border-right: none; }
+    .ticker-label { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; letter-spacing: 1.5px; color: rgba(255,255,255,0.3); text-transform: uppercase; }
+    .ticker-num { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; color: #fff; line-height: 1; }
+    .t-open .ticker-num     { color: #5dade2; }
+    .t-inprog .ticker-num   { color: #f39c12; }
+    .t-pending .ticker-num  { color: #bb8fce; }
+    .t-resolved .ticker-num { color: #52be80; }
+    .t-closed .ticker-num   { color: rgba(255,255,255,0.35); }
+
+    /* Content */
+    .content { flex: 1; overflow-y: auto; padding: 28px 32px; background: var(--paper); }
+    .content-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .content-title { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; color: var(--ink); }
+    .content-count { font-size: 12px; color: var(--ink3); font-weight: 400; margin-top: 2px; }
+
+    /* Cards grid */
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: 14px; }
+
+    .ticket-card {
+      background: #fff;
+      border: 1px solid var(--border2);
+      border-radius: var(--r-lg);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: all 0.18s;
+      position: relative;
+      overflow: hidden;
+    }
+    .ticket-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+    .card-LOW::before      { background: var(--slate); }
+    .card-MEDIUM::before   { background: var(--blue); }
+    .card-HIGH::before     { background: var(--amber); }
+    .card-CRITICAL::before { background: var(--red); }
+    .ticket-card:hover { border-color: var(--ink3); box-shadow: 4px 4px 0 var(--paper3); transform: translate(-2px, -2px); }
+
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .card-id { font-family: 'Barlow Condensed', monospace; font-size: 10px; letter-spacing: 1.5px; color: var(--ink4); font-weight: 600; text-transform: uppercase; }
+    .card-title { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.4; margin-bottom: 7px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-reporter { font-size: 11.5px; color: var(--ink3); margin-bottom: 12px; }
+    .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--paper2); }
+    .card-agent { font-size: 11.5px; color: var(--ink2); font-weight: 500; display: flex; align-items: center; gap: 6px; }
+    .card-avatar { width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: var(--paper); font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .card-unassigned { font-size: 11px; color: var(--ink4); font-style: italic; }
+
+    /* Badges */
+    .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 2px; font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; white-space: nowrap; }
+    .bdot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+    .s-OPEN             { color: var(--blue);   background: rgba(26,82,118,0.08);   border: 1px solid rgba(26,82,118,0.2); }
+    .s-IN_PROGRESS      { color: var(--amber);  background: rgba(212,135,10,0.09);  border: 1px solid rgba(212,135,10,0.22); }
+    .s-PENDING_CUSTOMER { color: var(--purple); background: rgba(125,60,152,0.08);  border: 1px solid rgba(125,60,152,0.2); }
+    .s-RESOLVED         { color: var(--green);  background: rgba(45,122,79,0.08);   border: 1px solid rgba(45,122,79,0.2); }
+    .s-CLOSED           { color: var(--slate);  background: rgba(93,109,126,0.08);  border: 1px solid rgba(93,109,126,0.2); }
+    .d-OPEN             { background: var(--blue); }
+    .d-IN_PROGRESS      { background: var(--amber); }
+    .d-PENDING_CUSTOMER { background: var(--purple); }
+    .d-RESOLVED         { background: var(--green); }
+    .d-CLOSED           { background: var(--slate); }
+
+    .pstamp { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; padding: 2px 7px; border-radius: 2px; }
+    .p-LOW      { color: var(--slate);  background: rgba(93,109,126,0.08);  border: 1px solid rgba(93,109,126,0.2); }
+    .p-MEDIUM   { color: var(--blue);   background: rgba(26,82,118,0.08);   border: 1px solid rgba(26,82,118,0.2); }
+    .p-HIGH     { color: var(--amber);  background: rgba(212,135,10,0.09);  border: 1px solid rgba(212,135,10,0.22); }
+    .p-CRITICAL { color: var(--red);    background: rgba(192,57,43,0.08);   border: 1px solid rgba(192,57,43,0.25); }
+
+    /* Empty */
+    .empty { text-align: center; padding: 80px 20px; color: var(--ink4); }
+    .empty-rule { width: 60px; height: 3px; background: var(--border); margin: 0 auto 20px; }
+    .empty-title { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; font-style: italic; color: var(--ink3); margin-bottom: 8px; }
+    .empty-hint { font-size: 13px; color: var(--ink4); line-height: 1.7; }
+
+    /* Modal */
+    .overlay { position: fixed; inset: 0; background: rgba(26,20,16,0.58); backdrop-filter: blur(3px); z-index: 50; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    .overlay.open { opacity: 1; pointer-events: all; }
+    .modal { background: var(--paper); border: 1.5px solid var(--ink); border-radius: var(--r-lg); width: 640px; max-width: 96vw; max-height: 92vh; overflow-y: auto; transform: translateY(16px) scale(0.98); transition: transform 0.2s; box-shadow: 8px 8px 0 rgba(26,20,16,0.14); }
+    .overlay.open .modal { transform: translateY(0) scale(1); }
+
+    .modal-head { background: var(--ink); padding: 20px 26px 18px; display: flex; align-items: flex-start; gap: 14px; }
+    .modal-head-txt { flex: 1; }
+    .modal-eyebrow { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; letter-spacing: 2.5px; color: var(--red); text-transform: uppercase; margin-bottom: 5px; }
+    .modal-title { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 700; color: #fff; line-height: 1.35; }
+    .modal-x { width: 30px; height: 30px; border-radius: var(--r); background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.55); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; transition: all var(--tr); }
+    .modal-x:hover { background: rgba(192,57,43,0.35); color: #fff; }
+
+    .modal-body { padding: 24px 26px; }
+
+    .meta-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; background: var(--border2); border: 1px solid var(--border2); border-radius: var(--r); overflow: hidden; margin-bottom: 20px; }
+    .meta-cell { background: #fff; padding: 12px 14px; }
+    .meta-lbl { font-family: 'Barlow Condensed', sans-serif; font-size: 9px; letter-spacing: 1.8px; color: var(--ink3); text-transform: uppercase; margin-bottom: 5px; }
+    .meta-val { font-size: 13px; font-weight: 600; color: var(--ink); }
+
+    .flow-wrap { background: #fff; border: 1px solid var(--border2); border-radius: var(--r); padding: 18px 16px; margin-bottom: 18px; }
+    .flow-title { font-family: 'Barlow Condensed', sans-serif; font-size: 9.5px; letter-spacing: 2px; color: var(--ink3); text-transform: uppercase; margin-bottom: 14px; }
+    .flow { display: flex; align-items: flex-start; }
+    .flow-step { display: flex; flex-direction: column; align-items: center; min-width: 100px; position: relative; }
+    .flow-step:not(:last-child)::after { content: ''; position: absolute; right: -18px; top: 14px; width: 36px; height: 2px; background: var(--border2); }
+    .flow-node { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-size: 11px; font-weight: 700; background: var(--paper2); color: var(--ink3); transition: all 0.2s; }
+    .fn-done { border-color: var(--green); color: var(--green); background: rgba(45,122,79,0.08); }
+    .fn-now  { border-color: var(--ink); color: var(--paper); background: var(--ink); box-shadow: 0 0 0 3px rgba(26,20,16,0.1); }
+    .fn-next { border-color: var(--border); color: var(--ink4); background: var(--paper2); }
+    .flow-lbl { font-size: 9.5px; color: var(--ink4); margin-top: 7px; text-align: center; font-weight: 500; text-transform: uppercase; letter-spacing: 0.3px; }
+    .flow-step.flow-active .flow-lbl { color: var(--ink); font-weight: 700; }
+
+    .desc-block { background: var(--paper2); border-left: 3px solid var(--ink); border-radius: 0 var(--r) var(--r) 0; padding: 14px 16px; font-size: 13px; color: var(--ink2); line-height: 1.7; margin-bottom: 20px; }
+    .pending-q { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); color: var(--purple); font-size: 12.5px; font-weight: 500; }
+
+    .section-rule { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .section-rule-label { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; letter-spacing: 2px; color: var(--ink3); text-transform: uppercase; white-space: nowrap; }
+    .section-rule-line { flex: 1; height: 1px; background: var(--border2); }
+
+    .act-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+
+    .iform { display: none; flex-direction: column; gap: 10px; margin-top: 4px; padding: 16px; background: #fff; border: 1px solid var(--border2); border-radius: var(--r); }
+    .iform.show { display: flex; }
+    .form-lbl { font-family: 'Barlow Condensed', sans-serif; font-size: 10px; letter-spacing: 1.5px; color: var(--ink3); text-transform: uppercase; }
+    .form-ctrl { background: var(--paper); border: 1.5px solid var(--border); border-radius: var(--r); padding: 10px 13px; color: var(--ink); font-family: 'Barlow', sans-serif; font-size: 13px; outline: none; transition: border-color var(--tr); resize: vertical; width: 100%; }
+    .form-ctrl:focus { border-color: var(--ink); }
+    .form-ctrl::placeholder { color: var(--ink4); }
+    select.form-ctrl option { background: var(--paper); }
+    .form-acts { display: flex; gap: 8px; }
+
+
+
+    .create-form { display: flex; flex-direction: column; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 24px; right: 24px; background: var(--ink); border-radius: var(--r); padding: 13px 18px; font-size: 13px; font-weight: 500; color: #fff; z-index: 200; display: flex; align-items: center; gap: 10px; max-width: 340px; transform: translateY(70px); opacity: 0; transition: all 0.22s cubic-bezier(0.34,1.56,0.64,1); pointer-events: none; box-shadow: 4px 4px 0 rgba(26,20,16,0.18); }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.t-success { border-left: 3px solid var(--green); }
+    .toast.t-error   { border-left: 3px solid var(--red); }
+    .toast.t-info    { border-left: 3px solid #5dade2; }
+
+    /* Spinner */
+    .spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--ink); border-radius: 50%; animation: spin 0.6s linear infinite; display: none; }
+    .spinner.show { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-eyebrow">Sistema de soporte</div>
+      <div class="brand-name">Help<span>Desk</span></div>
+      <div class="brand-sub">Gestión de incidencias IT</div>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-label">Filtrar por estado</div>
+      <div class="nav-item active" data-filter="ALL">
+        <span class="nav-dot" style="background:rgba(255,255,255,0.28)"></span>
+        <span class="nav-item-name">Todos los tickets</span>
+        <span class="nav-count" id="fc-ALL">0</span>
+      </div>
+      <div class="nav-item" data-filter="OPEN">
+        <span class="nav-dot" style="background:#5dade2"></span>
+        <span class="nav-item-name">Abiertos</span>
+        <span class="nav-count" id="fc-OPEN">0</span>
+      </div>
+      <div class="nav-item" data-filter="IN_PROGRESS">
+        <span class="nav-dot" style="background:#f39c12"></span>
+        <span class="nav-item-name">En progreso</span>
+        <span class="nav-count" id="fc-IN_PROGRESS">0</span>
+      </div>
+      <div class="nav-item" data-filter="PENDING_CUSTOMER">
+        <span class="nav-dot" style="background:#bb8fce"></span>
+        <span class="nav-item-name">Esperando cliente</span>
+        <span class="nav-count" id="fc-PENDING_CUSTOMER">0</span>
+      </div>
+      <div class="nav-item" data-filter="RESOLVED">
+        <span class="nav-dot" style="background:#52be80"></span>
+        <span class="nav-item-name">Resueltos</span>
+        <span class="nav-count" id="fc-RESOLVED">0</span>
+      </div>
+      <div class="nav-item" data-filter="CLOSED">
+        <span class="nav-dot" style="background:rgba(255,255,255,0.22)"></span>
+        <span class="nav-item-name">Cerrados</span>
+        <span class="nav-count" id="fc-CLOSED">0</span>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      Patrón de diseño State<br>
+      Patrones de Software — Cuarto Semestre
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-headline">Cola de Tickets</div>
+
+      </div>
+      <div class="topbar-right">
+        <div class="spinner" id="spinner"></div>
+
+        <button class="btn btn-primary" onclick="openCreate()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nuevo ticket
+        </button>
+      </div>
+    </div>
+
+    <div class="stats-ticker">
+      <div class="ticker-item"><div class="ticker-label">Total</div><div class="ticker-num" id="s-total">0</div></div>
+      <div class="ticker-item t-open"><div class="ticker-label">Abiertos</div><div class="ticker-num" id="s-open">0</div></div>
+      <div class="ticker-item t-inprog"><div class="ticker-label">En Progreso</div><div class="ticker-num" id="s-inprog">0</div></div>
+      <div class="ticker-item t-pending"><div class="ticker-label">Esperando</div><div class="ticker-num" id="s-pending">0</div></div>
+      <div class="ticker-item t-resolved"><div class="ticker-label">Resueltos</div><div class="ticker-num" id="s-resolved">0</div></div>
+      <div class="ticker-item t-closed"><div class="ticker-label">Cerrados</div><div class="ticker-num" id="s-closed">0</div></div>
+    </div>
+
+    <div class="content">
+      <div class="content-header">
+        <div>
+          <div class="content-title" id="contentTitle">Todos los tickets</div>
+          <div class="content-count" id="contentCount"></div>
+        </div>
+      </div>
+
+      <div class="cards-grid" id="cardsGrid"></div>
+
+      <div class="empty" id="emptyState" style="display:none">
+        <div class="empty-rule"></div>
+        <div class="empty-title">Sin tickets registrados</div>
+
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal de detalle -->
+<div class="overlay" id="detailOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-head-txt">
+        <div class="modal-eyebrow" id="d-eyebrow">Detalle del ticket</div>
+        <div class="modal-title" id="d-title"></div>
+      </div>
+      <button class="modal-x" onclick="closeModal('detailOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="meta-grid" id="d-meta"></div>
+      <div class="flow-wrap">
+        <div class="flow-title">Flujo de estados — Patrón State</div>
+        <div class="flow" id="d-flow"></div>
+      </div>
+      <div class="desc-block" id="d-desc"></div>
+
+      <div style="margin-bottom:18px">
+        <div class="section-rule">
+          <span class="section-rule-label">Acciones disponibles</span>
+          <span class="section-rule-line"></span>
+        </div>
+        <div class="act-row" id="d-actions"></div>
+
+        <div class="iform" id="f-assign">
+          <div class="form-lbl">Nombre del agente</div>
+          <input class="form-ctrl" id="fi-agent" type="text" placeholder="Ej. Laura Jiménez" />
+          <div class="form-acts">
+            <button class="btn btn-primary btn-sm" onclick="doAssign()">Confirmar asignación</button>
+            <button class="btn btn-outline btn-sm" onclick="hideForm('f-assign')">Cancelar</button>
+          </div>
+        </div>
+
+        <div class="iform" id="f-reqinfo">
+          <div class="form-lbl">Pregunta para el cliente</div>
+          <textarea class="form-ctrl" id="fi-question" rows="2" placeholder="¿Qué información necesitas del cliente?"></textarea>
+          <div class="form-acts">
+            <button class="btn btn-primary btn-sm" onclick="doRequestInfo()">Enviar pregunta</button>
+            <button class="btn btn-outline btn-sm" onclick="hideForm('f-reqinfo')">Cancelar</button>
+          </div>
+        </div>
+
+        <div class="iform" id="f-respond">
+          <div class="form-lbl">Respuesta del cliente</div>
+          <textarea class="form-ctrl" id="fi-response" rows="2" placeholder="Escribe la respuesta del cliente..."></textarea>
+          <div class="form-acts">
+            <button class="btn btn-primary btn-sm" onclick="doCustomerResponded()">Registrar respuesta</button>
+            <button class="btn btn-outline btn-sm" onclick="hideForm('f-respond')">Cancelar</button>
+          </div>
+        </div>
+
+        <div class="iform" id="f-resolve">
+          <div class="form-lbl">Descripción de la resolución</div>
+          <textarea class="form-ctrl" id="fi-resolution" rows="3" placeholder="Describe la solución aplicada..."></textarea>
+          <div class="form-acts">
+            <button class="btn btn-green btn-sm" onclick="doResolve()">Marcar como resuelto</button>
+            <button class="btn btn-outline btn-sm" onclick="hideForm('f-resolve')">Cancelar</button>
+          </div>
+        </div>
+      </div>
+
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal de creación -->
+<div class="overlay" id="createOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-head-txt">
+        <div class="modal-eyebrow">Registro de incidencia</div>
+        <div class="modal-title">Crear nuevo ticket</div>
+      </div>
+      <button class="modal-x" onclick="closeModal('createOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="create-form">
+        <div class="form-group">
+          <div class="form-lbl">Título del problema</div>
+          <input class="form-ctrl" id="c-title" type="text" placeholder="Descripción breve del problema" />
+        </div>
+        <div class="form-group">
+          <div class="form-lbl">Descripción detallada</div>
+          <textarea class="form-ctrl" id="c-desc" rows="3" placeholder="Detalla el problema encontrado..."></textarea>
+        </div>
+        <div class="form-group">
+          <div class="form-lbl">Prioridad</div>
+          <select class="form-ctrl" id="c-priority">
+            <option value="LOW">Baja</option>
+            <option value="MEDIUM" selected>Media</option>
+            <option value="HIGH">Alta</option>
+            <option value="CRITICAL">Crítica</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <div class="form-lbl">Reportado por (correo)</div>
+          <input class="form-ctrl" id="c-reporter" type="email" placeholder="usuario@empresa.com" />
+        </div>
+        <div class="form-acts" style="margin-top:4px">
+          <button class="btn btn-primary" onclick="doCreate()">Crear ticket</button>
+          <button class="btn btn-outline" onclick="closeModal('createOverlay')">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span id="toast-icon" style="font-size:15px"></span>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+  const API = '/api/tickets';
+  const FLOW_STEPS  = ['OPEN','IN_PROGRESS','PENDING_CUSTOMER','RESOLVED','CLOSED'];
+  const FLOW_LABELS = { OPEN:'Abierto', IN_PROGRESS:'En progreso', PENDING_CUSTOMER:'Esperando', RESOLVED:'Resuelto', CLOSED:'Cerrado' };
+  const STATE_ES    = { OPEN:'Abierto', IN_PROGRESS:'En progreso', PENDING_CUSTOMER:'Esp. cliente', RESOLVED:'Resuelto', CLOSED:'Cerrado' };
+  const PRIORITY_ES = { LOW:'Baja', MEDIUM:'Media', HIGH:'Alta', CRITICAL:'Crítica' };
+
+  // Traduce los mensajes del log (que vienen en inglés del backend)
+  function traducirLog(entrada) {
+    return entrada
+      .replace(/\[OPEN\]/g,             '[ABIERTO]')
+      .replace(/\[IN_PROGRESS\]/g,      '[EN PROGRESO]')
+      .replace(/\[PENDING_CUSTOMER\]/g, '[ESP. CLIENTE]')
+      .replace(/\[RESOLVED\]/g,         '[RESUELTO]')
+      .replace(/\[CLOSED\]/g,           '[CERRADO]')
+      .replace('Ticket created by:',            'Ticket creado por:')
+      .replace('Ticket assigned to agent:',     'Ticket asignado al agente:')
+      .replace('Ticket reassigned to:',         'Ticket reasignado a:')
+      .replace('Ticket reassigned while awaiting customer:', 'Reasignado mientras se esperaba respuesta:')
+      .replace('Customer info requested:',      'Información solicitada al cliente:')
+      .replace('Pending question updated:',     'Pregunta pendiente actualizada:')
+      .replace('Customer responded:',           'Cliente respondió:')
+      .replace('Ticket resolved:',              'Ticket resuelto:')
+      .replace('Ticket confirmed and closed by customer.', 'Ticket confirmado y cerrado por el cliente.')
+      .replace('Ticket reopened — resolution rejected by customer.', 'Ticket reabierto — resolución rechazada por el cliente.')
+      .replace('Closed ticket reopened for further investigation.', 'Ticket cerrado reabierto para mayor investigación.');
+  }
+
+  let allTickets = [], currentFilter = 'ALL', activeTicketId = null, toastTimer = null;
+
+
+
+  async function api(path, method = 'GET', body = null) {
+    busy(true);
+    try {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res  = await fetch(API + path, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Error en la solicitud');
+      return data;
+    } finally { busy(false); }
+  }
+
+  async function loadTickets() {
+    try {
+      const s    = await api('');
+      allTickets = s.tickets;
+      renderStats(s);
+      renderCards();
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  function renderStats(s) {
+    const map = { 'total':s.total, 'open':s.open, 'inprog':s.inProgress, 'pending':s.pendingCustomer, 'resolved':s.resolved, 'closed':s.closed };
+    Object.entries(map).forEach(([k,v]) => { const el = document.getElementById('s-'+k); if(el) el.textContent = v; });
+    document.getElementById('fc-ALL').textContent              = s.total;
+    document.getElementById('fc-OPEN').textContent             = s.open;
+    document.getElementById('fc-IN_PROGRESS').textContent      = s.inProgress;
+    document.getElementById('fc-PENDING_CUSTOMER').textContent = s.pendingCustomer;
+    document.getElementById('fc-RESOLVED').textContent         = s.resolved;
+    document.getElementById('fc-CLOSED').textContent           = s.closed;
+  }
+
+  function renderCards() {
+    const list  = currentFilter === 'ALL' ? allTickets : allTickets.filter(t => t.state === currentFilter);
+    const grid  = document.getElementById('cardsGrid');
+    const empty = document.getElementById('emptyState');
+    const titleMap = { ALL:'Todos los tickets', OPEN:'Tickets abiertos', IN_PROGRESS:'En progreso', PENDING_CUSTOMER:'Esperando respuesta del cliente', RESOLVED:'Resueltos', CLOSED:'Cerrados' };
+    document.getElementById('contentTitle').textContent = titleMap[currentFilter];
+    document.getElementById('contentCount').textContent = list.length === 1 ? '1 ticket' : `${list.length} tickets`;
+    if (!list.length) { grid.innerHTML = ''; empty.style.display = 'block'; return; }
+    empty.style.display = 'none';
+    grid.innerHTML = list.map(t => {
+      const initials = t.assignedAgent ? t.assignedAgent.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase() : '';
+      return `
+        <div class="ticket-card card-${t.priority}" onclick="openDetail('${t.id}')">
+          <div class="card-top">
+            <span class="card-id">#${t.id}</span>
+            <span class="pstamp p-${t.priority}">${PRIORITY_ES[t.priority]}</span>
+          </div>
+          <div class="card-title">${esc(t.title)}</div>
+          <div class="card-reporter">${esc(t.reportedBy)}</div>
+          <div class="card-footer">
+            ${t.assignedAgent
+              ? `<span class="card-agent"><span class="card-avatar">${initials}</span>${esc(t.assignedAgent)}</span>`
+              : `<span class="card-unassigned">Sin asignar</span>`}
+            <span class="badge s-${t.state}"><span class="bdot d-${t.state}"></span>${STATE_ES[t.state]}</span>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  async function openDetail(id) {
+    try { const t = await api('/'+id); activeTicketId = id; renderDetail(t); openModal('detailOverlay'); }
+    catch(e) { toast(e.message,'error'); }
+  }
+
+  function renderDetail(t) {
+    document.getElementById('d-eyebrow').textContent = `Ticket #${t.id}  ·  Prioridad ${PRIORITY_ES[t.priority]}`;
+    document.getElementById('d-title').textContent   = t.title;
+    document.getElementById('d-meta').innerHTML = `
+      <div class="meta-cell"><div class="meta-lbl">Estado actual</div><div class="meta-val"><span class="badge s-${t.state}"><span class="bdot d-${t.state}"></span>${STATE_ES[t.state]}</span></div></div>
+      <div class="meta-cell"><div class="meta-lbl">Agente asignado</div><div class="meta-val" style="${!t.assignedAgent?'color:var(--ink4);font-style:italic;font-weight:400':''}">${t.assignedAgent||'Sin asignar'}</div></div>
+      <div class="meta-cell"><div class="meta-lbl">Prioridad</div><div class="meta-val"><span class="pstamp p-${t.priority}">${PRIORITY_ES[t.priority]}</span></div></div>
+      <div class="meta-cell"><div class="meta-lbl">Resolución</div><div class="meta-val" style="font-size:11.5px;font-weight:400;color:var(--ink3)">${t.resolution||'—'}</div></div>`;
+
+    const idx = FLOW_STEPS.indexOf(t.state);
+    document.getElementById('d-flow').innerHTML = FLOW_STEPS.map((s,i) => {
+      const nc = i<idx?'fn-done':i===idx?'fn-now':'fn-next';
+      return `<div class="flow-step ${i===idx?'flow-active':''}"><div class="flow-node ${nc}">${i+1}</div><div class="flow-lbl">${FLOW_LABELS[s]}</div></div>`;
+    }).join('');
+
+    const de = document.getElementById('d-desc');
+    de.innerHTML = esc(t.description);
+    if (t.pendingQuestion) de.innerHTML += `<div class="pending-q">⚠ Pregunta pendiente: ${esc(t.pendingQuestion)}</div>`;
+
+    const am = {
+      assign:`<button class="btn btn-outline btn-sm" onclick="showForm('f-assign')">Asignar agente</button>`,
+      requestCustomerInfo:`<button class="btn btn-outline btn-sm" onclick="showForm('f-reqinfo')">Solicitar info</button>`,
+      customerResponded:`<button class="btn btn-outline btn-sm" onclick="showForm('f-respond')">Registrar respuesta</button>`,
+      resolve:`<button class="btn btn-green btn-sm" onclick="showForm('f-resolve')">Resolver</button>`,
+      close:`<button class="btn btn-green btn-sm" onclick="doAction('close')">Confirmar y cerrar</button>`,
+      reopen:`<button class="btn btn-red btn-sm" onclick="doAction('reopen')">Reabrir ticket</button>`,
+    };
+    document.getElementById('d-actions').innerHTML = t.availableActions.length
+      ? t.availableActions.map(a=>am[a]||'').join('')
+      : `<span style="font-size:12px;color:var(--ink4);font-style:italic">No hay acciones disponibles para este estado.</span>`;
+
+    hideAllForms();
+  }
+
+  async function doAction(action) {
+    try {
+      const ticket = await api(`/${activeTicketId}/${action}`,'PATCH');
+      renderDetail(ticket); await loadTickets();
+      toast({close:'Ticket cerrado correctamente',reopen:'Ticket reabierto'}[action]||action,'success');
+    } catch(e) { toast(e.message,'error'); }
+  }
+
+  async function doAssign() {
+    const val = document.getElementById('fi-agent').value.trim();
+    if (!val) { toast('El nombre del agente es requerido','error'); return; }
+    try {
+      const t = await api(`/${activeTicketId}/assign`,'PATCH',{agentName:val});
+      document.getElementById('fi-agent').value='';
+      renderDetail(t); await loadTickets(); toast('Ticket asignado a '+val,'info');
+    } catch(e) { toast(e.message,'error'); }
+  }
+
+  async function doRequestInfo() {
+    const val = document.getElementById('fi-question').value.trim();
+    if (!val) { toast('La pregunta no puede estar vacía','error'); return; }
+    try {
+      const t = await api(`/${activeTicketId}/request-info`,'PATCH',{text:val});
+      document.getElementById('fi-question').value='';
+      renderDetail(t); await loadTickets(); toast('Esperando respuesta del cliente','info');
+    } catch(e) { toast(e.message,'error'); }
+  }
+
+  async function doCustomerResponded() {
+    const val = document.getElementById('fi-response').value.trim();
+    if (!val) { toast('La respuesta no puede estar vacía','error'); return; }
+    try {
+      const t = await api(`/${activeTicketId}/customer-responded`,'PATCH',{text:val});
+      document.getElementById('fi-response').value='';
+      renderDetail(t); await loadTickets(); toast('Respuesta registrada — ticket en progreso','success');
+    } catch(e) { toast(e.message,'error'); }
+  }
+
+  async function doResolve() {
+    const val = document.getElementById('fi-resolution').value.trim();
+    if (!val) { toast('La descripción de la resolución es requerida','error'); return; }
+    try {
+      const t = await api(`/${activeTicketId}/resolve`,'PATCH',{text:val});
+      document.getElementById('fi-resolution').value='';
+      renderDetail(t); await loadTickets(); toast('Ticket marcado como resuelto','success');
+    } catch(e) { toast(e.message,'error'); }
+  }
+
+  async function doCreate() {
+    const title=document.getElementById('c-title').value.trim(), desc=document.getElementById('c-desc').value.trim(),
+          priority=document.getElementById('c-priority').value, reporter=document.getElementById('c-reporter').value.trim();
+    if (!title||!desc||!reporter) { toast('Todos los campos son requeridos','error'); return; }
+    try {
+      const t = await api('','POST',{title,description:desc,priority,reportedBy:reporter});
+      closeModal('createOverlay');
+      ['c-title','c-desc','c-reporter'].forEach(id=>document.getElementById(id).value='');
+      document.getElementById('c-priority').value='MEDIUM';
+      await loadTickets(); toast('Ticket #'+t.id+' creado exitosamente','success');
+    } catch(e) { toast(e.message,'error'); }
+  }
+
+  function openModal(id)  { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function openCreate()   { openModal('createOverlay'); }
+  function showForm(id)   { hideAllForms(); document.getElementById(id).classList.add('show'); }
+  function hideForm(id)   { document.getElementById(id).classList.remove('show'); }
+  function hideAllForms() { ['f-assign','f-reqinfo','f-respond','f-resolve'].forEach(hideForm); }
+
+  function esc(s) { return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+  function busy(v) { document.getElementById('spinner').classList.toggle('show',v); }
+  function toast(msg, type='info') {
+    const el=document.getElementById('toast');
+    el.className=`toast t-${type} show`;
+    document.getElementById('toast-icon').textContent={success:'✓',error:'✕',info:'ℹ'}[type];
+    document.getElementById('toast-msg').textContent=msg;
+    clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),3200);
+  }
+
+  document.querySelectorAll('.nav-item').forEach(el=>{
+    el.addEventListener('click',()=>{
+      document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+      el.classList.add('active'); currentFilter=el.dataset.filter; renderCards();
+    });
+  });
+
+  document.querySelectorAll('.overlay').forEach(el=>{
+    el.addEventListener('click',e=>{ if(e.target===el) el.classList.remove('open'); });
+  });
+
+  loadTickets();
+</script>
+</body>
+</html>
